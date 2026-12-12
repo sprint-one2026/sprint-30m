@@ -5,60 +5,201 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>30m スプリント計測</title>
+
 <style>
 *{box-sizing:border-box}
-body{background:#101820;color:white;font:16px system-ui;margin:0;padding:10px;text-align:center}
-#view{position:relative;width:100%;max-width:900px;margin:auto;background:#000}
+body{
+background:#101820;
+color:white;
+font:16px system-ui;
+margin:0;
+padding:10px;
+text-align:center
+}
+#view{
+position:relative;
+width:100%;
+max-width:900px;
+margin:auto;
+background:#000
+}
 video{width:100%;display:block}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-button,input,select{font:inherit;padding:10px;margin:4px}
-button{border:0;border-radius:9px;background:#dce9ef;color:#102030}
+canvas{
+position:absolute;
+inset:0;
+width:100%;
+height:100%;
+touch-action:none
+}
+button,input,select{
+font:inherit;
+padding:10px;
+margin:4px
+}
+button{
+border:0;
+border-radius:9px;
+background:#dce9ef;
+color:#102030
+}
 button:disabled{opacity:.45}
-#time{font-size:64px;font-weight:bold;font-variant-numeric:tabular-nums}
+#time{
+font-size:64px;
+font-weight:bold;
+font-variant-numeric:tabular-nums
+}
 label{display:block}
 input[type=range]{width:75%}
 small{color:#bbc8d0}
-#history{max-height:110px;overflow:auto;white-space:pre-line}
-#rotateHint{font-size:12px;color:#bbc8d0}
-#delaySettings{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#delaySettings input{width:76px;text-align:center}
-#countdown{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 18px;border-radius:10px;font-size:36px;font-weight:bold;pointer-events:none}
+#history{
+max-height:110px;
+overflow:auto;
+white-space:pre-line
+}
+#rotateHint{
+font-size:12px;
+color:#bbc8d0
+}
+#delaySettings{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:4px
+}
+#delaySettings input{
+width:76px;
+text-align:center
+}
+#countdown{
+position:absolute;
+top:8px;
+left:50%;
+transform:translateX(-50%);
+background:#000c;
+color:#fff;
+padding:8px 18px;
+border-radius:10px;
+font-size:36px;
+font-weight:bold;
+pointer-events:none
+}
 #countdown[hidden]{display:none}
-#recent{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-#recent>div{background:#23343e;border-radius:6px;padding:5px}
-#recent small{display:block;font-size:10px}
-#recent strong{display:block;font-size:18px}
-#photoStatus,#fps{font-size:13px;color:#9de8b6;margin:6px}
-#motionStatus{font-size:12px}
-#review{position:fixed;inset:0;z-index:10;background:#101820;overflow:auto;padding:12px}
+#recent{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:4px
+}
+#recent>div{
+background:#23343e;
+border-radius:6px;
+padding:5px
+}
+#recent small{
+display:block;
+font-size:10px
+}
+#recent strong{
+display:block;
+font-size:18px
+}
+#photoStatus,#fps{
+font-size:13px;
+color:#9de8b6;
+margin:6px
+}
+#motionStatus{
+font-size:12px;
+color:#9de8b6
+}
+#review{
+position:fixed;
+inset:0;
+z-index:10;
+background:#101820;
+overflow:auto;
+padding:12px
+}
 #review[hidden]{display:none}
-#reviewGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#reviewGrid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px
+}
 #reviewGrid>div{min-width:0}
-#review img{width:100%;display:block}
-#review .photo{overflow:auto;max-height:55vh}
-.stamp{font-size:13px;margin:5px}
+#review img{
+width:100%;
+display:block
+}
+#review .photo{
+overflow:auto;
+max-height:55vh
+}
+.stamp{
+font-size:13px;
+margin:5px
+}
 @media(orientation:landscape){
-body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body{
+height:100dvh;
+overflow:hidden;
+display:flex;
+flex-direction:column
+}
 h2{font-size:14px;margin:0 0 4px}
-#layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px;flex:1;min-height:0}
-#cameraPane{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;background:#000}
-#view{width:auto;max-width:100%;max-height:100%}
-#controls{display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+#layout{
+display:grid;
+grid-template-columns:minmax(0,1fr) 190px;
+gap:8px;
+flex:1;
+min-height:0
+}
+#cameraPane{
+display:flex;
+align-items:center;
+justify-content:center;
+min-width:0;
+min-height:0;
+overflow:hidden;
+background:#000
+}
+#view{
+width:auto;
+max-width:100%;
+max-height:100%
+}
+#controls{
+display:flex;
+flex-direction:column;
+overflow:hidden;
+font-size:12px
+}
 #summary{flex:none}
-#settingsPane{flex:1;min-height:0;overflow:auto}
+#settingsPane{
+flex:1;
+min-height:0;
+overflow:auto
+}
 #time{font-size:36px}
-button,input,select{padding:7px;margin:3px;font-size:12px}
+button,input,select{
+padding:7px;
+margin:3px;
+font-size:12px
+}
 #rotateHint{display:none}
 #history{max-height:65px}
 }
 </style>
 </head>
+
 <body>
 
-<h2>30m スプリント計測</h2>
-<div id="rotateHint">横向きにすると計測画面が広がります</div>
+<h2>30m スプリント計測・軽量版</h2>
+
+<div id="rotateHint">
+横向きにすると計測画面が広がります
+</div>
 
 <div id="layout">
+
 <div id="cameraPane">
 <div id="view">
 <video id="v" playsinline muted></video>
@@ -68,12 +209,19 @@ button,input,select{padding:7px;margin:3px;font-size:12px}
 </div>
 
 <div id="controls">
+
 <div id="summary">
-<div id="status">カメラを起動してください</div>
+
+<div id="status">
+カメラを起動してください
+</div>
+
 <div id="time">--.--</div>
 <div id="speed">-- km/h</div>
+
 <div>直近3回（秒）</div>
 <div id="recent"></div>
+
 </div>
 
 <div id="settingsPane">
@@ -83,47 +231,76 @@ button,input,select{padding:7px;margin:3px;font-size:12px}
 <button id="reset">リセット</button>
 
 <div id="delaySettings">
+
 <label>待機時間（秒）
-<input id="waitSec" type="number" min="0" max="300" value="30">
+<input id="waitSec" type="number"
+min="0" max="300" value="30">
 </label>
+
 <label>読み上げ（秒後）
-<input id="voiceSec" type="number" min="0" max="120" value="3">
+<input id="voiceSec" type="number"
+min="0" max="120" value="3">
 </label>
+
 </div>
 
-<p>緑・赤の丸を指で動かしてラインを調整してください。</p>
+<p>
+緑・赤の丸を指で動かして
+ラインを調整してください。
+</p>
 
 <label>検知方式
 <select id="mode">
-<option value="motion">動体検知（指対応）</option>
-<option value="ai">AI足首検知</option>
+<option value="motion">
+動体検知（指対応）
+</option>
+<option value="ai">
+AI足首検知
+</option>
 </select>
 </label>
 
-<label>感度 <span id="sensValue">80</span>
-<input id="sens" type="range" min="1" max="100" value="80">
+<label>
+感度 <span id="sensValue">80</span>
+<input id="sens" type="range"
+min="1" max="100" value="80">
 </label>
 
-<div id="motionStatus"></div>
-<div id="fps">撮影速度：-- fps</div>
-<div id="photoStatus">写真取得停止：0枚</div>
+<div id="motionStatus">
+検知レベル：--
+</div>
 
-<button id="defaultLines">ライン初期化</button>
+<div id="fps">
+実測撮影速度：-- fps
+</div>
+
+<div id="photoStatus">
+保存写真：0/8枚
+</div>
+
+<button id="defaultLines">
+ライン初期化
+</button>
 
 <label>
 <input id="voice" type="checkbox" checked>
 音声読み上げ
 </label>
 
-<button id="reviewOpen" disabled>写真・タイム補正</button>
+<button id="reviewOpen" disabled>
+写真・タイム補正
+</button>
 
 <h3>計測記録</h3>
+
 <div id="history"></div>
+
 <button id="clear">記録削除</button>
 
 <p><small>
 固定カメラで使用してください。
-斜め撮影による視差や検知誤差に注意してください。
+斜め撮影による視差や検知誤差に
+注意してください。
 </small></p>
 
 </div>
@@ -131,71 +308,115 @@ button,input,select{padding:7px;margin:3px;font-size:12px}
 </div>
 
 <section id="review" hidden>
+
 <button id="reviewClose">閉じる</button>
+
 <h2>写真・タイム補正</h2>
+
 <div id="reviewGrid"></div>
+
 <p id="correction"></p>
-<button id="applyCorrection">補正タイムを保存</button>
-<button id="restoreTime">自動計測値に戻す</button>
-<p>通過前後10枚ずつと通過判定時の1枚を保持します。</p>
-<p>写真は最新1回分のみ保持します。</p>
+
+<button id="applyCorrection">
+補正タイムを保存
+</button>
+
+<button id="restoreTime">
+自動計測値に戻す
+</button>
+
+<p>
+スタート・ゴール各4枚を保持します。
+</p>
+
+<p>
+検知前の写真は撮影しません。
+写真は最新1回分のみ保持します。
+</p>
+
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
 
 <script>
+
 const $=id=>document.getElementById(id);
+
 const v=$('v');
 const c=$('c');
 const ctx=c.getContext('2d');
 
-const BUFFER_MAX=30;
-const BEFORE=10;
-const AFTER=10;
 const PHOTO_WIDTH=960;
+const PHOTO_COUNT=4;
+
+const MW=320;
+const MH=180;
 
 let state='idle';
 let running=false;
 let start=0;
 let records=[];
+
 let detector=null;
 let aiBusy=false;
 let aiLoading=false;
+
 let prev=null;
+let previousPixels=null;
+let lastPoint=null;
+
 let epoch=0;
 let countdownTimer=null;
 let voiceTimer=null;
 let photoTimer=null;
-let previousPixels=null;
+
 let lastFrame=-1;
-let ring=[];
 let capture=null;
 let picks=[0,0];
 let zoom=[false,false];
+
 let fpsTimes=[];
 let lastStatusUpdate=0;
-let lastPoint=null;
+
+let scores={s:0,g:0};
+let hitUntil={s:0,g:0};
+
+let drag=null;
 
 try{
-const r=JSON.parse(localStorage.getItem('sprint30')||'[]');
+const r=JSON.parse(
+localStorage.getItem('sprint30')||'[]'
+);
+
 if(Array.isArray(r)){
-records=r.filter(x=>Number.isFinite(x)&&x>0);
+records=r.filter(
+x=>Number.isFinite(x)&&x>0
+);
 }
 }catch(e){}
 
 function defaults(){
 return {
-s:[{x:.18,y:.43},{x:.65,y:.37}],
-g:[{x:.08,y:.88},{x:.95,y:.75}]
+s:[
+{x:.18,y:.43},
+{x:.65,y:.37}
+],
+g:[
+{x:.08,y:.88},
+{x:.95,y:.75}
+]
 };
 }
 
 let lines=defaults();
-let drag=null;
 
 try{
-const q=JSON.parse(localStorage.getItem('sprint30lines'));
+const q=JSON.parse(
+localStorage.getItem('sprint30lines')
+);
+
 if(q&&q.s?.length===2&&q.g?.length===2){
 lines=q;
 }
@@ -203,60 +424,91 @@ lines=q;
 
 function saveLines(){
 try{
-localStorage.setItem('sprint30lines',JSON.stringify(lines));
+localStorage.setItem(
+'sprint30lines',
+JSON.stringify(lines)
+);
 }catch(e){}
 }
 
 function save(){
 try{
-localStorage.setItem('sprint30',JSON.stringify(records));
+localStorage.setItem(
+'sprint30',
+JSON.stringify(records)
+);
 }catch(e){}
 }
 
 function history(){
+
 $('recent').replaceChildren();
 
 for(let i=0;i<3;i++){
+
 const box=document.createElement('div');
+
 const r=records[records.length-1-i];
 
-box.innerHTML='<small>'+
+box.innerHTML=
+'<small>'+
 ['最新','1回前','2回前'][i]+
 '</small><strong>'+
-(Number.isFinite(r)?r.toFixed(2):'--.--')+
+(Number.isFinite(r)?
+r.toFixed(2):'--.--')+
 '</strong>';
 
 $('recent').append(box);
+
 }
 
-$('history').textContent=records.map((r,i)=>
+$('history').textContent=
+records.map((r,i)=>
 `${i+1}. ${r.toFixed(2)} 秒 / ${(108/r).toFixed(2)} km/h`
 ).join('\n');
+
 }
 
 history();
 
-for(const id of ['waitSec','voiceSec','sens','mode','voice']){
+for(const id of [
+'waitSec',
+'voiceSec',
+'sens',
+'mode',
+'voice'
+]){
+
 try{
-const value=localStorage.getItem('sprint30_'+id);
+
+const value=localStorage.getItem(
+'sprint30_'+id
+);
 
 if(value!==null){
+
 if(id==='voice'){
 $(id).checked=value==='true';
 }else{
 $(id).value=value;
 }
+
 }
+
 }catch(e){}
 
 $(id).addEventListener('change',()=>{
+
 try{
 localStorage.setItem(
 'sprint30_'+id,
-id==='voice'?$(id).checked:$(id).value
+id==='voice'?
+$(id).checked:$(id).value
 );
 }catch(e){}
+
 });
+
 }
 
 $('sensValue').textContent=$('sens').value;
@@ -266,18 +518,26 @@ $('sensValue').textContent=$('sens').value;
 };
 
 function speak(text){
+
 if($('voice').checked&&window.speechSynthesis){
+
 const u=new SpeechSynthesisUtterance(text);
+
 u.lang='ja-JP';
+
 speechSynthesis.speak(u);
+
 }
+
 }
 
 function fitView(){
+
 const pane=$('cameraPane');
 const view=$('view');
 
 if(matchMedia('(orientation:landscape)').matches){
+
 const ratio=v.videoWidth&&v.videoHeight?
 v.videoWidth/v.videoHeight:16/9;
 
@@ -288,43 +548,39 @@ pane.clientHeight*ratio
 
 view.style.width=w+'px';
 view.style.height=w/ratio+'px';
+
 }else{
+
 view.style.width='';
 view.style.height='';
+
 }
+
 }
 
 window.addEventListener('resize',fitView);
 
-window.addEventListener('orientationchange',()=>{
-setTimeout(fitView,250);
-});
-
-function photoActive(){
-return [
-'countdown',
-'armed',
-'timing',
-'finishing'
-].includes(state);
-}
+window.addEventListener(
+'orientationchange',
+()=>setTimeout(fitView,250)
+);
 
 function savedCount(){
+
 return (capture?.s?.frames.length||0)+
 (capture?.g?.frames.length||0);
+
 }
 
 function updatePhotoStatus(){
-if(photoActive()){
+
 $('photoStatus').textContent=
-`一時保持：${ring.length}/${BUFFER_MAX}枚 / 通過写真：${savedCount()}枚`;
-}else{
-$('photoStatus').textContent=
-`写真取得停止：${savedCount()}枚`;
-}
+`保存写真：${savedCount()}/8枚`;
+
 }
 
 function reset(){
+
 epoch++;
 
 clearInterval(countdownTimer);
@@ -336,16 +592,22 @@ speechSynthesis.cancel();
 }
 
 state='idle';
+
 prev=null;
 previousPixels=null;
 lastPoint=null;
-ring=[];
+
 capture=null;
+
+scores={s:0,g:0};
+hitUntil={s:0,g:0};
 
 $('countdown').hidden=true;
 $('reviewOpen').disabled=true;
 $('review').hidden=true;
+
 $('arm').disabled=!running;
+
 $('time').textContent='--.--';
 $('speed').textContent='-- km/h';
 
@@ -354,37 +616,49 @@ $('status').textContent=running?
 'カメラを起動してください';
 
 updatePhotoStatus();
+
 draw(null);
+
 }
 
 $('reset').onclick=reset;
 
 $('clear').onclick=()=>{
+
 if(confirm('記録を削除しますか？')){
+
 reset();
+
 records=[];
+
 save();
 history();
+
 }
+
 };
 
 function line(id){
+
 return lines[id].map(p=>({
+
 x:p.x*c.width,
 y:p.y*c.height
+
 }));
+
 }
 
 function validLines(){
+
 const [a,b]=line('s');
 const [d,e]=line('g');
 
 const distance=(p,q)=>
 Math.hypot(p.x-q.x,p.y-q.y);
 
-if(distance(a,b)<5||distance(d,e)<5){
-return false;
-}
+if(distance(a,b)<5||
+distance(d,e)<5)return false;
 
 const orient=(p,q,r)=>
 (q.x-p.x)*(r.y-p.y)-
@@ -408,17 +682,26 @@ if(on(a,b,d)||on(a,b,e)||
 on(d,e,a)||on(d,e,b))return false;
 
 return true;
+
 }
 
 function draw(p){
+
 ctx.clearRect(0,0,c.width,c.height);
 
 for(const id of ['s','g']){
+
 const [a,b]=line(id);
 
-ctx.strokeStyle=id==='s'?'#36ff83':'#ff4949';
+const active=performance.now()<hitUntil[id];
+
+ctx.strokeStyle=active?
+'#ffff00':
+id==='s'?'#36ff83':'#ff4949';
+
 ctx.fillStyle=ctx.strokeStyle;
-ctx.lineWidth=4;
+
+ctx.lineWidth=active?7:4;
 
 ctx.beginPath();
 ctx.moveTo(a.x,a.y);
@@ -426,9 +709,15 @@ ctx.lineTo(b.x,b.y);
 ctx.stroke();
 
 for(const q of [a,b]){
+
 ctx.beginPath();
-ctx.arc(q.x,q.y,12,0,Math.PI*2);
+
+ctx.arc(
+q.x,q.y,12,0,Math.PI*2
+);
+
 ctx.fill();
+
 }
 
 ctx.font='bold 22px sans-serif';
@@ -438,121 +727,182 @@ id==='s'?'START':'GOAL',
 (a.x+b.x)/2,
 (a.y+b.y)/2-12
 );
+
 }
 
 if(p){
+
 ctx.fillStyle='#ffff00';
+
 ctx.beginPath();
-ctx.arc(p.x,p.y,8,0,Math.PI*2);
+
+ctx.arc(
+p.x,p.y,8,0,Math.PI*2
+);
+
 ctx.fill();
+
 }
+
 }
 
 function pointer(e){
+
 const r=c.getBoundingClientRect();
 
 return {
 x:(e.clientX-r.left)/r.width,
 y:(e.clientY-r.top)/r.height
 };
+
 }
 
 c.onpointerdown=e=>{
+
 if(state!=='idle'&&state!=='done')return;
 
 const p=pointer(e);
+
 let best=.065;
+
 drag=null;
 
 for(const id of ['s','g']){
+
 lines[id].forEach((q,i)=>{
-const d=Math.hypot(q.x-p.x,q.y-p.y);
+
+const d=Math.hypot(
+q.x-p.x,q.y-p.y
+);
 
 if(d<best){
+
 best=d;
+
 drag={id,i};
+
 }
+
 });
+
 }
 
 if(drag)c.setPointerCapture(e.pointerId);
+
 };
 
 c.onpointermove=e=>{
+
 if(!drag)return;
 
 const p=pointer(e);
 
 lines[drag.id][drag.i]={
+
 x:Math.max(0,Math.min(1,p.x)),
 y:Math.max(0,Math.min(1,p.y))
+
 };
 
+previousPixels=null;
+
 draw(null);
+
 };
 
 c.onpointerup=c.onpointercancel=()=>{
+
 if(drag)saveLines();
+
 drag=null;
+
 };
 
 $('defaultLines').onclick=()=>{
+
 if(state!=='idle'&&state!=='done')return;
 
 lines=defaults();
+
+previousPixels=null;
+
 saveLines();
+
 draw(null);
+
 };
 
 $('arm').onclick=async()=>{
+
 if(!running)return;
 
 if(state==='finishing'){
-alert('ゴール後の写真を取得中です');
+
+alert('ゴール写真を取得中です');
+
 return;
+
 }
 
 if(!validLines()){
-alert('ラインが交差・接触しているか短すぎます');
+
+alert(
+'ラインが交差・接触しているか短すぎます'
+);
+
 return;
+
 }
 
 reset();
 
 if($('mode').value==='ai'&&!detector){
+
 const token=epoch;
+
 $('arm').disabled=true;
 
 await prepareAI();
 
 if(token!==epoch)return;
 
-$('arm').disabled=false;
-
 if(!detector){
+
 $('mode').value='motion';
-}
+
 }
 
-const wait=Math.max(0,Math.min(
+}
+
+const wait=Math.max(
+0,Math.min(
 300,Number($('waitSec').value)||0
-));
+)
+);
 
-const deadline=performance.now()+wait*1000;
+const deadline=
+performance.now()+wait*1000;
 
 state='countdown';
+
 $('arm').disabled=true;
 
 function tick(){
-const left=Math.max(0,Math.ceil(
+
+const left=Math.max(
+0,Math.ceil(
 (deadline-performance.now())/1000
-));
+)
+);
 
 if(left===0){
+
 clearInterval(countdownTimer);
+
 $('countdown').hidden=true;
 
 epoch++;
+
 prev=null;
 previousPixels=null;
 
@@ -561,176 +911,214 @@ state='armed';
 $('status').textContent=
 '待機中：スタートしてください';
 
-updatePhotoStatus();
 speak('計測開始できます');
+
 return;
+
 }
 
 $('countdown').hidden=false;
-$('countdown').textContent=left+' 秒';
+
+$('countdown').textContent=
+left+' 秒';
+
 $('status').textContent=
 '計測開始まで '+left+' 秒';
+
 }
 
 if(wait>0){
+
 speak(wait+'秒後に計測待機します');
+
 countdownTimer=setInterval(tick,100);
+
 }
 
 tick();
+
 };
 
-// JPEGに変換せずフレームを一時保存
-function takeFrame(t){
+// ===================================
+// 軽量写真撮影
+// 検知時とその後3枚だけ保存
+// ===================================
+
+function takeFrame(t,source=v){
+
 const frame=document.createElement('canvas');
 
-frame.width=Math.min(PHOTO_WIDTH,v.videoWidth);
+const sw=source.videoWidth||source.width;
+const sh=source.videoHeight||source.height;
+
+if(!sw||!sh)return null;
+
+frame.width=Math.min(PHOTO_WIDTH,sw);
 
 frame.height=Math.round(
-v.videoHeight*frame.width/v.videoWidth
+sh*frame.width/sw
 );
 
 const fx=frame.getContext('2d',{
 alpha:false
 });
 
-fx.drawImage(v,0,0,frame.width,frame.height);
+fx.drawImage(
+source,0,0,frame.width,frame.height
+);
 
 return {
 t,
 canvas:frame,
 url:null
 };
+
 }
 
-// 通過判定時刻に最も近い写真を選ぶ
-function eventPhotos(t,id){
-let frames=[];
-let center=null;
-
-if(ring.length){
-let index=0;
-
-ring.forEach((f,i)=>{
-if(Math.abs(f.t-t)<
-Math.abs(ring[index].t-t)){
-index=i;
-}
-});
-
-center=ring[index].t;
-
-frames=ring.slice(
-Math.max(0,index-BEFORE),
-index+AFTER+1
-);
-}
+function createEvent(t,id,frame=null){
 
 return {
+
 t,
-center,
-frames,
-line:JSON.parse(JSON.stringify(lines[id]))
+
+frames:frame?[frame]:[],
+
+line:JSON.parse(
+JSON.stringify(lines[id])
+)
+
 };
+
 }
 
-function afterCount(event){
-if(!event||event.center===null)return 0;
+function needsPhoto(event){
 
-return event.frames.filter(
-f=>f.t>event.center
-).length;
+return event&&
+event.frames.length<PHOTO_COUNT;
+
 }
 
-function appendPhoto(event,f){
-if(!event)return;
+function collectPhotos(t){
 
-if(event.center===null){
-event.center=f.t;
+if(!capture)return;
 
-event.frames=[
-...ring.slice(0,-1).slice(-BEFORE),
-f
+const events=[
+capture.s,
+capture.g
+].filter(event=>{
+
+if(!needsPhoto(event))return false;
+
+if(t<event.t)return false;
+
+const last=event.frames[
+event.frames.length-1
 ];
 
-return;
-}
+return !last||t>last.t;
 
-if(f.t>event.center&&
-afterCount(event)<AFTER&&
-!event.frames.some(x=>x.t===f.t)){
+});
+
+if(!events.length)return;
+
+try{
+
+const f=takeFrame(t);
+
+if(!f)return;
+
+for(const event of events){
+
 event.frames.push(f);
-}
+
 }
 
-function storeFrame(f){
-ring.push(f);
+updatePhotoStatus();
 
-while(ring.length>BUFFER_MAX){
-ring.shift();
+}catch(e){
+
+$('photoStatus').textContent=
+'写真取得エラー：'+e.message;
+
 }
 
-if(capture){
-appendPhoto(capture.s,f);
-appendPhoto(capture.g,f);
-}
 }
 
-// JPEG変換は計測終了後に行う
 function finishPhotos(){
+
 if(state!=='finishing')return;
 
 clearTimeout(photoTimer);
 
 state='done';
-ring=[];
 
-$('reviewOpen').disabled=!capture?.g;
+$('reviewOpen').disabled=
+!capture?.g;
+
 $('arm').disabled=false;
+
 $('status').textContent='計測完了';
 
 updatePhotoStatus();
+
 }
 
 function photoURL(f){
+
 if(!f.url&&f.canvas){
+
 f.url=f.canvas.toDataURL(
 'image/jpeg',.9
 );
+
 }
 
 return f.url;
+
 }
 
-function trigger(id,t){
+function trigger(id,t,frame=null){
 
 if(id==='s'&&state==='armed'){
+
 start=t;
 
 capture={
-s:eventPhotos(t,'s')
+
+s:createEvent(t,'s',frame)
+
 };
 
 state='timing';
 
+hitUntil.s=performance.now()+500;
+
 $('status').textContent='計測中';
 
 updatePhotoStatus();
+
 return;
+
 }
 
 if(id==='g'&&state==='timing'){
+
 const sec=(t-start)/1000;
 
 if(sec<=0)return;
 
-capture.g=eventPhotos(t,'g');
+capture.g=createEvent(t,'g',frame);
+
 capture.original=sec;
+
 capture.index=records.length;
 
 records.push(sec);
+
 save();
 history();
+
+hitUntil.g=performance.now()+500;
 
 $('time').textContent=sec.toFixed(2);
 
@@ -738,132 +1126,209 @@ $('speed').textContent=
 (108/sec).toFixed(2)+' km/h';
 
 $('status').textContent=
-'ゴール後の写真を取得中';
+'ゴール写真を取得中';
 
 state='finishing';
 
-if(afterCount(capture.g)>=AFTER&&
-afterCount(capture.s)>=AFTER){
-finishPhotos();
-}else{
 photoTimer=setTimeout(
-finishPhotos,3000
+finishPhotos,2000
 );
-}
 
-const delay=Math.max(0,Math.min(
+const delay=Math.max(
+0,Math.min(
 120,Number($('voiceSec').value)||0
-));
+)
+);
 
 voiceTimer=setTimeout(()=>{
+
 if(state==='done'||state==='finishing'){
+
 speak(sec.toFixed(2)+'秒');
+
 }
+
 },delay*1000);
-}
+
 }
 
-// 動体検知用の軽量キャンバス
-const motionCanvas=document.createElement('canvas');
+}
 
-motionCanvas.width=320;
-motionCanvas.height=180;
+// ===================================
+// 動体検知
+// 写真保存とは独立して処理
+// ===================================
+
+const motionCanvas=
+document.createElement('canvas');
+
+motionCanvas.width=MW;
+motionCanvas.height=MH;
 
 const mx=motionCanvas.getContext('2d',{
-willReadFrequently:true
+
+willReadFrequently:true,
+alpha:false
+
 });
 
-function motion(t,source){
+function motion(t){
 
-mx.drawImage(source,0,0,320,180);
+mx.drawImage(v,0,0,MW,MH);
 
 const pixels=mx.getImageData(
-0,0,320,180
+0,0,MW,MH
 ).data;
 
 if(!previousPixels){
+
 previousPixels=pixels;
+
 return;
+
 }
 
-const sensitivity=Number($('sens').value);
+const sensitivity=Number(
+$('sens').value
+);
 
-const threshold=42-sensitivity*.30;
+const threshold=Math.max(
+6,36-sensitivity*.30
+);
 
 function score(id){
+
 const [a,b]=lines[id];
 
-const dx=(b.x-a.x)*320;
-const dy=(b.y-a.y)*180;
+const dx=(b.x-a.x)*MW;
+const dy=(b.y-a.y)*MH;
 
 const len=Math.hypot(dx,dy);
 
 if(len<1)return 0;
 
 let hits=0;
+
 const n=Math.ceil(len);
 
 for(let i=0;i<=n;i++){
-const x=a.x*320+dx*i/n;
-const y=a.y*180+dy*i/n;
+
+const x=a.x*MW+dx*i/n;
+const y=a.y*MH+dy*i/n;
 
 let hit=false;
 
-for(let k=-2;k<=2;k++){
+for(let k=-5;k<=5;k++){
 
-const xx=Math.round(x-dy/len*k);
-const yy=Math.round(y+dx/len*k);
+const xx=Math.round(
+x-dy/len*k
+);
 
-if(xx<0||xx>=320||
-yy<0||yy>=180)continue;
+const yy=Math.round(
+y+dx/len*k
+);
 
-const q=(yy*320+xx)*4;
+if(xx<0||xx>=MW||
+yy<0||yy>=MH)continue;
+
+const q=(yy*MW+xx)*4;
 
 const d=(
-Math.abs(pixels[q]-previousPixels[q])+
-Math.abs(pixels[q+1]-previousPixels[q+1])+
-Math.abs(pixels[q+2]-previousPixels[q+2])
+Math.abs(
+pixels[q]-previousPixels[q]
+)+
+Math.abs(
+pixels[q+1]-previousPixels[q+1]
+)+
+Math.abs(
+pixels[q+2]-previousPixels[q+2]
+)
 )/3;
 
-if(d>threshold)hit=true;
+if(d>threshold){
+
+hit=true;
+
+break;
+
+}
+
 }
 
 if(hit)hits++;
+
 }
 
 return hits;
+
 }
 
 const a=score('s');
 const b=score('g');
 
 const min=Math.max(
-2,Math.round(15-sensitivity*.13)
+2,Math.round(12-sensitivity*.10)
 );
+
+scores.s=a;
+scores.g=b;
+
+previousPixels=pixels;
 
 $('motionStatus').textContent=
 `START ${a} / GOAL ${b}（基準 ${min}）`;
 
-if(state==='armed'&&a>=min){
-trigger('s',t);
-}else if(state==='timing'&&
-b>=min&&t-start>150){
-trigger('g',t);
+$('motionStatus').style.color=
+a>=min||b>=min?
+'#ffff00':'#9de8b6';
+
+if(a>=min){
+
+hitUntil.s=performance.now()+150;
+
 }
 
-previousPixels=pixels;
+if(b>=min){
+
+hitUntil.g=performance.now()+150;
+
 }
+
+if(state==='armed'&&a>=min){
+
+trigger('s',t);
+
+}else if(
+state==='timing'&&
+b>=min&&
+t-start>150
+){
+
+trigger('g',t);
+
+}
+
+}
+
+// ===================================
+// AI足首検知
+// ===================================
 
 function signed(p,id){
+
 const [a,b]=line(id);
 
 return (
 (b.x-a.x)*(p.y-a.y)-
 (b.y-a.y)*(p.x-a.x)
-)/Math.hypot(b.x-a.x,b.y-a.y);
+)/Math.hypot(
+b.x-a.x,b.y-a.y
+);
+
 }
 
 function crossing(p,q,id){
+
 const a=signed(p,id);
 const b=signed(q,id);
 
@@ -892,42 +1357,57 @@ const projection=(
 )/length2;
 
 if(projection<0||projection>1){
+
 return null;
+
 }
 
 return p.t+(q.t-p.t)*u;
+
 }
 
 async function prepareAI(){
+
 if(detector||aiLoading)return;
 
 aiLoading=true;
 
 try{
+
 $('status').textContent='AI準備中';
 
 await tf.ready();
 
 detector=await poseDetection.createDetector(
+
 poseDetection.SupportedModels.MoveNet,
+
 {
+
 modelType:
 poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING
+
 }
+
 );
 
 }catch(e){
+
 detector=null;
 
 $('status').textContent=
 'AI起動失敗：動体検知を使用します';
 
 }finally{
+
 aiLoading=false;
-}
+
 }
 
-async function detectAI(f){
+}
+
+async function detectAI(t){
+
 if(aiBusy||!detector)return;
 
 aiBusy=true;
@@ -935,8 +1415,23 @@ aiBusy=true;
 const token=epoch;
 
 try{
+
+const input=document.createElement('canvas');
+
+input.width=Math.min(
+640,v.videoWidth
+);
+
+input.height=Math.round(
+v.videoHeight*input.width/v.videoWidth
+);
+
+input.getContext('2d').drawImage(
+v,0,0,input.width,input.height
+);
+
 const poses=await detector.estimatePoses(
-f.canvas
+input
 );
 
 if(token!==epoch||
@@ -955,54 +1450,93 @@ x=>x.name==='right_ankle'
 let p=null;
 
 if(a?.score>.35&&b?.score>.35){
+
 p={
-x:(a.x+b.x)/2*c.width/f.canvas.width,
-y:(a.y+b.y)/2*c.height/f.canvas.height,
-t:f.t
+
+x:(a.x+b.x)/2*c.width/input.width,
+
+y:(a.y+b.y)/2*c.height/input.height,
+
+t
+
 };
+
 }
 
 lastPoint=p;
 
-if(p&&prev&&p.t>prev.t&&
+$('motionStatus').textContent=p?
+'AI：足首検知中':
+'AI：足首を探しています';
+
+if(p&&prev&&
+p.t>prev.t&&
 p.t-prev.t<500){
 
 if(state==='armed'){
+
 const ts=crossing(prev,p,'s');
 
-if(ts!==null)trigger('s',ts);
+if(ts!==null){
+
+trigger(
+'s',ts,takeFrame(t,input)
+);
+
+}
 
 }else if(state==='timing'){
+
 const tg=crossing(prev,p,'g');
 
-if(tg!==null)trigger('g',tg);
+if(tg!==null){
+
+trigger(
+'g',tg,takeFrame(t,input)
+);
+
 }
+
+}
+
 }
 
 prev=p;
 
 }catch(e){
+
 prev=null;
 
 $('motionStatus').textContent=
 'AI検知エラー：'+e.message;
 
 }finally{
+
 aiBusy=false;
-}
+
 }
 
-$('mode').addEventListener('change',()=>{
-reset();
-});
+}
 
-// 実際に処理したフレーム数を計測
+$('mode').addEventListener(
+'change',reset
+);
+
+// ===================================
+// FPS計測
+// ===================================
+
 function updateFPS(now){
+
 fpsTimes.push(now);
 
-while(fpsTimes.length>1&&
-now-fpsTimes[0]>1000){
+while(
+fpsTimes.length>1&&
+now-fpsTimes[0]>1000
+){
+
 fpsTimes.shift();
+
 }
 
 if(now-lastStatusUpdate<250)return;
@@ -1018,95 +1552,147 @@ const fps=span>0?
 $('fps').textContent=
 '実測撮影速度：'+fps.toFixed(1)+' fps';
 
-updatePhotoStatus();
 }
 
-// 写真撮影と通過検知を統合
+// ===================================
+// メイン処理
+// 検知を先に実行
+// ===================================
+
 function processFrame(now,meta){
+
 if(!running)return;
 
 try{
-const t=(meta?.mediaTime??v.currentTime)*1000;
 
-if(!v.videoWidth||t<=lastFrame)return;
+const t=(
+meta?.mediaTime??v.currentTime
+)*1000;
+
+if(!v.videoWidth||
+t<=lastFrame)return;
 
 lastFrame=t;
 
 updateFPS(now);
 
-let f=null;
+// 動体検知を最優先
 
-if(photoActive()){
-
-// 先に写真を保持
-f=takeFrame(t);
-storeFrame(f);
-
-// 同じ写真を使用して検知
 if($('mode').value==='motion'){
 
-if(state==='armed'||state==='timing'){
-motion(t,f.canvas);
+motion(t);
+
+}else if(
+state==='armed'||
+state==='timing'
+){
+
+detectAI(t);
+
 }
 
-}else if(state==='armed'||state==='timing'){
-detectAI(f);
-}
+// 検知後のみ写真撮影
 
-}else if($('mode').value==='motion'){
-motion(t,v);
+if(
+state==='timing'||
+state==='finishing'
+){
+
+collectPhotos(t);
+
 }
 
 if(state==='timing'){
+
 $('time').textContent=
-Math.max(0,(t-start)/1000).toFixed(2);
+Math.max(
+0,(t-start)/1000
+).toFixed(2);
+
 }
 
-if(state==='finishing'&&
-afterCount(capture?.g)>=AFTER&&
-afterCount(capture?.s)>=AFTER){
+if(
+state==='finishing'&&
+!needsPhoto(capture?.s)&&
+!needsPhoto(capture?.g)
+){
+
 finishPhotos();
+
 }
 
 draw(
-$('mode').value==='ai'?lastPoint:null
+
+$('mode').value==='ai'?
+lastPoint:null
+
 );
 
 }catch(e){
+
 $('motionStatus').textContent=
 '処理エラー：'+e.message;
 
 }finally{
+
 scheduleFrame();
+
 }
+
 }
 
 function scheduleFrame(){
+
 if(!running)return;
 
 if(v.requestVideoFrameCallback){
-v.requestVideoFrameCallback(processFrame);
+
+v.requestVideoFrameCallback(
+processFrame
+);
+
 }else{
-requestAnimationFrame(processFrame);
-}
+
+requestAnimationFrame(
+processFrame
+);
+
 }
 
+}
+
+// ===================================
+// カメラ起動
+// ===================================
+
 $('camera').onclick=async()=>{
+
 if(running)return;
 
 $('camera').disabled=true;
 
 try{
-$('status').textContent='カメラ準備中';
 
-v.srcObject=await navigator.mediaDevices.getUserMedia({
+$('status').textContent=
+'カメラ準備中';
+
+v.srcObject=
+await navigator.mediaDevices.getUserMedia({
+
 video:{
+
 facingMode:{ideal:'environment'},
+
 width:{ideal:1280},
+
 height:{ideal:720},
+
 frameRate:{ideal:60}
+
 },
+
 audio:false
+
 });
 
 await v.play();
@@ -1115,16 +1701,21 @@ c.width=v.videoWidth;
 c.height=v.videoHeight;
 
 running=true;
+
 lastFrame=-1;
 fpsTimes=[];
 
 reset();
+
 fitView();
+
 draw(null);
 
 scheduleFrame();
 
 }catch(e){
+
+running=false;
 
 $('status').textContent=
 'カメラ起動失敗：'+e.message;
@@ -1134,24 +1725,43 @@ $('camera').disabled=false;
 v.srcObject?.getTracks().forEach(
 t=>t.stop()
 );
+
 }
+
 };
 
+// ===================================
+// 写真確認・タイム補正
+// ===================================
+
 function nearest(event){
+
 let best=0;
 
 event.frames.forEach((f,i)=>{
-if(Math.abs(f.t-event.t)<
-Math.abs(event.frames[best].t-event.t)){
+
+if(
+Math.abs(f.t-event.t)<
+Math.abs(event.frames[best].t-event.t)
+){
+
 best=i;
+
 }
+
 });
 
 return best;
+
 }
 
 function corrected(){
-if(!capture?.s||!capture?.g)return NaN;
+
+if(!capture?.s||!capture?.g){
+
+return NaN;
+
+}
 
 const a=capture.s.frames[picks[0]];
 const b=capture.g.frames[picks[1]];
@@ -1159,9 +1769,11 @@ const b=capture.g.frames[picks[1]];
 if(!a||!b)return NaN;
 
 return (b.t-a.t)/1000;
+
 }
 
 function showReview(){
+
 if(!capture?.g)return;
 
 const grid=$('reviewGrid');
@@ -1171,22 +1783,33 @@ grid.replaceChildren();
 ['s','g'].forEach((key,i)=>{
 
 const event=capture[key];
+
 const f=event.frames[picks[i]];
+
 const box=document.createElement('div');
 
 box.innerHTML=`
+
 <b>${i?'ゴール':'スタート'}</b>
+
 <div class="photo"></div>
+
 <div class="stamp"></div>
+
 <button class="prev">◀ 前</button>
+
 <button class="next">次 ▶</button>
+
 <button class="zoom">拡大</button>
+
 <button class="download">画像保存</button>
+
 `;
 
 grid.append(box);
 
 if(!f){
+
 box.querySelector('.stamp').textContent=
 '写真なし';
 
@@ -1195,22 +1818,27 @@ b=>b.disabled=true
 );
 
 return;
+
 }
 
 const wrap=document.createElement('div');
 
 wrap.style.position='relative';
-wrap.style.width=zoom[i]?'200%':'100%';
+
+wrap.style.width=
+zoom[i]?'200%':'100%';
 
 const img=new Image();
 
 img.src=photoURL(f);
+
 img.style.width='100%';
 
 wrap.append(img);
 
 const svg=document.createElementNS(
-'http://www.w3.org/2000/svg','svg'
+'http://www.w3.org/2000/svg',
+'svg'
 );
 
 svg.setAttribute(
@@ -1229,19 +1857,30 @@ svg.namespaceURI,'line'
 );
 
 ['x1','y1','x2','y2'].forEach((a,j)=>{
+
 l.setAttribute(
+
 a,
-1000*event.line[Math.floor(j/2)][j%2?'y':'x']
+
+1000*event.line[
+Math.floor(j/2)
+][j%2?'y':'x']
+
 );
+
 });
 
 l.setAttribute(
-'stroke',i?'#ff4949':'#36ff83'
+'stroke',
+i?'#ff4949':'#36ff83'
 );
 
-l.setAttribute('stroke-width','4');
+l.setAttribute(
+'stroke-width','4'
+);
 
 svg.append(l);
+
 wrap.append(svg);
 
 box.querySelector('.photo').append(wrap);
@@ -1251,6 +1890,7 @@ const diff=(f.t-event.t)/1000;
 const sign=diff>0?'+':'';
 
 box.querySelector('.stamp').textContent=
+
 `${picks[i]+1}/${event.frames.length}枚 / 判定との差 ${sign}${diff.toFixed(3)}秒`;
 
 box.querySelector('.prev').disabled=
@@ -1260,24 +1900,36 @@ box.querySelector('.next').disabled=
 picks[i]===event.frames.length-1;
 
 box.querySelector('.prev').onclick=()=>{
-picks[i]=Math.max(0,picks[i]-1);
-showReview();
-};
 
-box.querySelector('.next').onclick=()=>{
-picks[i]=Math.min(
-event.frames.length-1,picks[i]+1
+picks[i]=Math.max(
+0,picks[i]-1
 );
 
 showReview();
+
+};
+
+box.querySelector('.next').onclick=()=>{
+
+picks[i]=Math.min(
+event.frames.length-1,
+picks[i]+1
+);
+
+showReview();
+
 };
 
 box.querySelector('.zoom').onclick=()=>{
+
 zoom[i]=!zoom[i];
+
 showReview();
+
 };
 
 box.querySelector('.download').onclick=()=>{
+
 const a=document.createElement('a');
 
 a.href=photoURL(f);
@@ -1286,25 +1938,36 @@ a.download=
 key+'-'+Math.round(f.t)+'.jpg';
 
 document.body.append(a);
+
 a.click();
+
 a.remove();
+
 };
+
 });
 
 const sec=corrected();
 
 $('correction').textContent=
+
 `自動 ${capture.original.toFixed(3)}秒 → 選択 ${Number.isFinite(sec)?sec.toFixed(3):'--'}秒`;
 
-$('applyCorrection').disabled=!(sec>0);
+$('applyCorrection').disabled=
+!(sec>0);
+
 }
 
 $('reviewOpen').onclick=()=>{
-if(!capture?.g||state==='finishing')return;
+
+if(!capture?.g||
+state==='finishing')return;
 
 picks=[
+
 nearest(capture.s),
 nearest(capture.g)
+
 ];
 
 zoom=[false,false];
@@ -1312,13 +1975,17 @@ zoom=[false,false];
 showReview();
 
 $('review').hidden=false;
+
 };
 
 $('reviewClose').onclick=()=>{
+
 $('review').hidden=true;
+
 };
 
 function commitReview(sec){
+
 if(!(sec>0)||!capture)return;
 
 records[capture.index]=sec;
@@ -1326,24 +1993,33 @@ records[capture.index]=sec;
 save();
 history();
 
-$('time').textContent=sec.toFixed(2);
+$('time').textContent=
+sec.toFixed(2);
 
 $('speed').textContent=
 (108/sec).toFixed(2)+' km/h';
 
-$('status').textContent='補正タイム保存済み';
+$('status').textContent=
+'補正タイム保存済み';
 
 clearTimeout(voiceTimer);
+
 }
 
 $('applyCorrection').onclick=()=>{
+
 commitReview(corrected());
+
 };
 
 $('restoreTime').onclick=()=>{
+
 if(capture){
+
 commitReview(capture.original);
+
 }
+
 };
 
 updatePhotoStatus();
@@ -1351,4 +2027,3 @@ updatePhotoStatus();
 </script>
 </body>
 </html>
-
