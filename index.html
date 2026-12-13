@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -16,6 +17,7 @@ margin:0;
 padding:10px;
 text-align:center
 }
+h2{margin:5px 0 10px}
 #view{
 position:relative;
 width:100%;
@@ -24,7 +26,7 @@ margin:auto;
 background:#000
 }
 video{width:100%;display:block}
-canvas{
+#c{
 position:absolute;
 inset:0;
 width:100%;
@@ -66,7 +68,7 @@ grid-template-columns:1fr 1fr;
 gap:4px
 }
 #delaySettings input{
-width:76px;
+width:70px;
 text-align:center
 }
 #countdown{
@@ -75,7 +77,7 @@ top:8px;
 left:50%;
 transform:translateX(-50%);
 background:#000c;
-color:#fff;
+color:white;
 padding:8px 18px;
 border-radius:10px;
 font-size:36px;
@@ -85,13 +87,15 @@ pointer-events:none
 #countdown[hidden]{display:none}
 #recent{
 display:grid;
-grid-template-columns:repeat(3,1fr);
-gap:4px
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:4px;
+margin:5px 0
 }
 #recent>div{
 background:#23343e;
 border-radius:6px;
-padding:5px
+padding:5px;
+min-width:0
 }
 #recent small{
 display:block;
@@ -101,7 +105,7 @@ font-size:10px
 display:block;
 font-size:18px
 }
-#photoStatus,#fps{
+#photoStatus,#fps,#engineStatus{
 font-size:13px;
 color:#9de8b6;
 margin:6px
@@ -129,7 +133,7 @@ gap:8px
 width:100%;
 display:block
 }
-#review .photo{
+.photo{
 overflow:auto;
 max-height:55vh
 }
@@ -147,10 +151,11 @@ flex-direction:column
 h2{font-size:14px;margin:0 0 4px}
 #layout{
 display:grid;
-grid-template-columns:minmax(0,1fr) 190px;
+grid-template-columns:minmax(0,1fr) 210px;
 gap:8px;
 flex:1;
-min-height:0
+min-height:0;
+min-width:0
 }
 #cameraPane{
 display:flex;
@@ -167,16 +172,19 @@ max-width:100%;
 max-height:100%
 }
 #controls{
-display:flex;
-flex-direction:column;
-overflow:hidden;
+overflow-y:auto;
+overflow-x:hidden;
+min-width:0;
+min-height:0;
 font-size:12px
 }
-#summary{flex:none}
+#summary{
+position:relative;
+margin-bottom:8px
+}
 #settingsPane{
-flex:1;
-min-height:0;
-overflow:auto
+position:relative;
+overflow:visible
 }
 #time{font-size:36px}
 button,input,select{
@@ -192,7 +200,7 @@ font-size:12px
 
 <body>
 
-<h2>30m スプリント計測・軽量版</h2>
+<h2>30m スプリント計測・安定動作版</h2>
 
 <div id="rotateHint">
 横向きにすると計測画面が広がります
@@ -202,7 +210,7 @@ font-size:12px
 
 <div id="cameraPane">
 <div id="view">
-<video id="v" playsinline muted></video>
+<video id="v" autoplay playsinline muted></video>
 <canvas id="c"></canvas>
 <div id="countdown" hidden></div>
 </div>
@@ -266,12 +274,16 @@ AI足首検知
 min="1" max="100" value="80">
 </label>
 
+<div id="engineStatus">
+画像解析：停止中
+</div>
+
 <div id="motionStatus">
 検知レベル：--
 </div>
 
 <div id="fps">
-実測撮影速度：-- fps
+解析速度：-- fps
 </div>
 
 <div id="photoStatus">
@@ -330,15 +342,11 @@ min="1" max="100" value="80">
 </p>
 
 <p>
-検知前の写真は撮影しません。
+検知時と検知後の写真を保存します。
 写真は最新1回分のみ保持します。
 </p>
 
 </section>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
 
 <script>
 
@@ -372,13 +380,18 @@ let countdownTimer=null;
 let voiceTimer=null;
 let photoTimer=null;
 
-let lastFrame=-1;
 let capture=null;
 let picks=[0,0];
 let zoom=[false,false];
 
-let fpsTimes=[];
+let lastVideoTime=-1;
+let lastProcessed=0;
+let lastHeartbeat=0;
 let lastStatusUpdate=0;
+let fpsTimes=[];
+
+let rafId=null;
+let watchdog=null;
 
 let scores={s:0,g:0};
 let hitUntil={s:0,g:0};
@@ -546,8 +559,12 @@ pane.clientWidth,
 pane.clientHeight*ratio
 );
 
+if(w>0){
+
 view.style.width=w+'px';
 view.style.height=w/ratio+'px';
+
+}
 
 }else{
 
@@ -628,9 +645,7 @@ $('clear').onclick=()=>{
 if(confirm('記録を削除しますか？')){
 
 reset();
-
 records=[];
-
 save();
 history();
 
@@ -711,11 +726,7 @@ ctx.stroke();
 for(const q of [a,b]){
 
 ctx.beginPath();
-
-ctx.arc(
-q.x,q.y,12,0,Math.PI*2
-);
-
+ctx.arc(q.x,q.y,12,0,Math.PI*2);
 ctx.fill();
 
 }
@@ -733,13 +744,8 @@ id==='s'?'START':'GOAL',
 if(p){
 
 ctx.fillStyle='#ffff00';
-
 ctx.beginPath();
-
-ctx.arc(
-p.x,p.y,8,0,Math.PI*2
-);
-
+ctx.arc(p.x,p.y,8,0,Math.PI*2);
 ctx.fill();
 
 }
@@ -778,7 +784,6 @@ q.x-p.x,q.y-p.y
 if(d<best){
 
 best=d;
-
 drag={id,i};
 
 }
@@ -837,11 +842,8 @@ $('arm').onclick=async()=>{
 if(!running)return;
 
 if(state==='finishing'){
-
 alert('ゴール写真を取得中です');
-
 return;
-
 }
 
 if(!validLines()){
@@ -939,19 +941,19 @@ tick();
 
 };
 
-// ===================================
-// 軽量写真撮影
-// 検知時とその後3枚だけ保存
-// ===================================
+// =================================
+// 写真取得
+// 検知時と検知後3枚のみ
+// =================================
 
 function takeFrame(t,source=v){
-
-const frame=document.createElement('canvas');
 
 const sw=source.videoWidth||source.width;
 const sh=source.videoHeight||source.height;
 
 if(!sw||!sh)return null;
+
+const frame=document.createElement('canvas');
 
 frame.width=Math.min(PHOTO_WIDTH,sw);
 
@@ -972,6 +974,23 @@ t,
 canvas:frame,
 url:null
 };
+
+}
+
+function safePhoto(t,source=v){
+
+try{
+
+return takeFrame(t,source);
+
+}catch(e){
+
+$('photoStatus').textContent=
+'写真取得エラー：'+e.message;
+
+return null;
+
+}
 
 }
 
@@ -1021,9 +1040,7 @@ return !last||t>last.t;
 
 if(!events.length)return;
 
-try{
-
-const f=takeFrame(t);
+const f=safePhoto(t);
 
 if(!f)return;
 
@@ -1034,13 +1051,6 @@ event.frames.push(f);
 }
 
 updatePhotoStatus();
-
-}catch(e){
-
-$('photoStatus').textContent=
-'写真取得エラー：'+e.message;
-
-}
 
 }
 
@@ -1083,13 +1093,15 @@ if(id==='s'&&state==='armed'){
 
 start=t;
 
+state='timing';
+
 capture={
 
-s:createEvent(t,'s',frame)
+s:createEvent(
+t,'s',frame||safePhoto(t)
+)
 
 };
-
-state='timing';
 
 hitUntil.s=performance.now()+500;
 
@@ -1107,7 +1119,11 @@ const sec=(t-start)/1000;
 
 if(sec<=0)return;
 
-capture.g=createEvent(t,'g',frame);
+state='finishing';
+
+capture.g=createEvent(
+t,'g',frame||safePhoto(t)
+);
 
 capture.original=sec;
 
@@ -1128,7 +1144,7 @@ $('speed').textContent=
 $('status').textContent=
 'ゴール写真を取得中';
 
-state='finishing';
+updatePhotoStatus();
 
 photoTimer=setTimeout(
 finishPhotos,2000
@@ -1154,10 +1170,9 @@ speak(sec.toFixed(2)+'秒');
 
 }
 
-// ===================================
+// =================================
 // 動体検知
-// 写真保存とは独立して処理
-// ===================================
+// =================================
 
 const motionCanvas=
 document.createElement('canvas');
@@ -1192,8 +1207,9 @@ const sensitivity=Number(
 $('sens').value
 );
 
+// 感度80の場合は差分10
 const threshold=Math.max(
-6,36-sensitivity*.30
+5,30-sensitivity*.25
 );
 
 function score(id){
@@ -1218,7 +1234,8 @@ const y=a.y*MH+dy*i/n;
 
 let hit=false;
 
-for(let k=-5;k<=5;k++){
+// ライン周辺の検知幅を拡大
+for(let k=-7;k<=7;k++){
 
 const xx=Math.round(
 x-dy/len*k
@@ -1267,7 +1284,7 @@ const a=score('s');
 const b=score('g');
 
 const min=Math.max(
-2,Math.round(12-sensitivity*.10)
+2,Math.round(12-sensitivity*.12)
 );
 
 scores.s=a;
@@ -1275,22 +1292,15 @@ scores.g=b;
 
 previousPixels=pixels;
 
-$('motionStatus').textContent=
-`START ${a} / GOAL ${b}（基準 ${min}）`;
-
-$('motionStatus').style.color=
-a>=min||b>=min?
-'#ffff00':'#9de8b6';
-
 if(a>=min){
 
-hitUntil.s=performance.now()+150;
+hitUntil.s=performance.now()+250;
 
 }
 
 if(b>=min){
 
-hitUntil.g=performance.now()+150;
+hitUntil.g=performance.now()+250;
 
 }
 
@@ -1310,9 +1320,102 @@ trigger('g',t);
 
 }
 
-// ===================================
-// AI足首検知
-// ===================================
+// =================================
+// AI用ライブラリ
+// AI選択時だけ読み込む
+// =================================
+
+function loadScript(url){
+
+return new Promise((resolve,reject)=>{
+
+const script=document.createElement('script');
+
+script.src=url;
+
+const timer=setTimeout(()=>{
+
+script.remove();
+reject(new Error('読み込み時間超過'));
+
+},20000);
+
+script.onload=()=>{
+
+clearTimeout(timer);
+resolve();
+
+};
+
+script.onerror=()=>{
+
+clearTimeout(timer);
+script.remove();
+reject(new Error('読み込み失敗'));
+
+};
+
+document.head.append(script);
+
+});
+
+}
+
+async function prepareAI(){
+
+if(detector||aiLoading)return;
+
+aiLoading=true;
+
+try{
+
+$('status').textContent='AI準備中';
+
+if(!window.tf){
+
+await loadScript(
+'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js'
+);
+
+}
+
+if(!window.poseDetection){
+
+await loadScript(
+'https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js'
+);
+
+}
+
+await tf.ready();
+
+detector=await poseDetection.createDetector(
+
+poseDetection.SupportedModels.MoveNet,
+
+{
+
+modelType:
+poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING
+
+}
+
+);
+
+}catch(e){
+
+detector=null;
+
+$('status').textContent=
+'AI起動失敗：動体検知を使用します';
+
+}finally{
+
+aiLoading=false;
+
+}
+
+}
 
 function signed(p,id){
 
@@ -1366,45 +1469,7 @@ return p.t+(q.t-p.t)*u;
 
 }
 
-async function prepareAI(){
-
-if(detector||aiLoading)return;
-
-aiLoading=true;
-
-try{
-
-$('status').textContent='AI準備中';
-
-await tf.ready();
-
-detector=await poseDetection.createDetector(
-
-poseDetection.SupportedModels.MoveNet,
-
-{
-
-modelType:
-poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING
-
-}
-
-);
-
-}catch(e){
-
-detector=null;
-
-$('status').textContent=
-'AI起動失敗：動体検知を使用します';
-
-}finally{
-
-aiLoading=false;
-
-}
-
-}
+const aiCanvas=document.createElement('canvas');
 
 async function detectAI(t){
 
@@ -1416,22 +1481,20 @@ const token=epoch;
 
 try{
 
-const input=document.createElement('canvas');
-
-input.width=Math.min(
+aiCanvas.width=Math.min(
 640,v.videoWidth
 );
 
-input.height=Math.round(
-v.videoHeight*input.width/v.videoWidth
+aiCanvas.height=Math.round(
+v.videoHeight*aiCanvas.width/v.videoWidth
 );
 
-input.getContext('2d').drawImage(
-v,0,0,input.width,input.height
+aiCanvas.getContext('2d').drawImage(
+v,0,0,aiCanvas.width,aiCanvas.height
 );
 
 const poses=await detector.estimatePoses(
-input
+aiCanvas
 );
 
 if(token!==epoch||
@@ -1453,9 +1516,9 @@ if(a?.score>.35&&b?.score>.35){
 
 p={
 
-x:(a.x+b.x)/2*c.width/input.width,
+x:(a.x+b.x)/2*c.width/aiCanvas.width,
 
-y:(a.y+b.y)/2*c.height/input.height,
+y:(a.y+b.y)/2*c.height/aiCanvas.height,
 
 t
 
@@ -1480,7 +1543,7 @@ const ts=crossing(prev,p,'s');
 if(ts!==null){
 
 trigger(
-'s',ts,takeFrame(t,input)
+'s',ts,safePhoto(t,aiCanvas)
 );
 
 }
@@ -1489,10 +1552,10 @@ trigger(
 
 const tg=crossing(prev,p,'g');
 
-if(tg!==null){
+if(tg!==null&&tg-start>150){
 
 trigger(
-'g',tg,takeFrame(t,input)
+'g',tg,safePhoto(t,aiCanvas)
 );
 
 }
@@ -1522,13 +1585,16 @@ $('mode').addEventListener(
 'change',reset
 );
 
-// ===================================
-// FPS計測
-// ===================================
+// =================================
+// 表示更新
+// 200msごとに制限
+// =================================
 
-function updateFPS(now){
+function updateStatus(now){
 
-fpsTimes.push(now);
+if(now-lastStatusUpdate<200)return;
+
+lastStatusUpdate=now;
 
 while(
 fpsTimes.length>1&&
@@ -1539,44 +1605,82 @@ fpsTimes.shift();
 
 }
 
-if(now-lastStatusUpdate<250)return;
-
-lastStatusUpdate=now;
-
 const span=fpsTimes.length>1?
-now-fpsTimes[0]:0;
+fpsTimes[fpsTimes.length-1]-fpsTimes[0]:0;
 
 const fps=span>0?
 (fpsTimes.length-1)*1000/span:0;
 
 $('fps').textContent=
-'実測撮影速度：'+fps.toFixed(1)+' fps';
+'解析速度：'+fps.toFixed(1)+' fps';
+
+$('engineStatus').textContent=
+'● 画像解析中';
+
+$('engineStatus').style.color=
+'#9de8b6';
+
+if($('mode').value==='motion'){
+
+const sensitivity=Number(
+$('sens').value
+);
+
+const min=Math.max(
+2,Math.round(12-sensitivity*.12)
+);
+
+$('motionStatus').textContent=
+`START ${scores.s} / GOAL ${scores.g}（基準 ${min}）`;
+
+$('motionStatus').style.color=
+scores.s>=min||scores.g>=min?
+'#ffff00':'#9de8b6';
 
 }
 
-// ===================================
-// メイン処理
-// 検知を先に実行
-// ===================================
+}
 
-function processFrame(now,meta){
+// =================================
+// メイン処理
+// Safari向け安定動作方式
+// =================================
+
+function processFrame(now){
 
 if(!running)return;
 
+// 次回の処理を先に予約
+rafId=requestAnimationFrame(processFrame);
+
+lastHeartbeat=performance.now();
+
 try{
 
-const t=(
-meta?.mediaTime??v.currentTime
-)*1000;
+if(v.readyState<2||
+!v.videoWidth||
+!v.videoHeight){
 
-if(!v.videoWidth||
-t<=lastFrame)return;
+$('engineStatus').textContent=
+'映像データ待機中';
 
-lastFrame=t;
+return;
 
-updateFPS(now);
+}
 
-// 動体検知を最優先
+// 最大約60回/秒
+if(now-lastProcessed<15)return;
+
+const mediaTime=v.currentTime;
+
+// 同じ映像フレームは処理しない
+if(mediaTime===lastVideoTime)return;
+
+lastVideoTime=mediaTime;
+lastProcessed=now;
+
+// 映像の時刻を計測に使用
+const t=mediaTime*1000;
 
 if($('mode').value==='motion'){
 
@@ -1591,8 +1695,7 @@ detectAI(t);
 
 }
 
-// 検知後のみ写真撮影
-
+// 通過時以外は写真を保存しない
 if(
 state==='timing'||
 state==='finishing'
@@ -1621,6 +1724,19 @@ finishPhotos();
 
 }
 
+fpsTimes.push(now);
+
+while(
+fpsTimes.length>1&&
+now-fpsTimes[0]>1000
+){
+
+fpsTimes.shift();
+
+}
+
+updateStatus(now);
+
 draw(
 
 $('mode').value==='ai'?
@@ -1630,40 +1746,138 @@ lastPoint:null
 
 }catch(e){
 
-$('motionStatus').textContent=
-'処理エラー：'+e.message;
+$('engineStatus').textContent=
+'解析エラー：'+e.message;
 
-}finally{
+$('engineStatus').style.color=
+'#ff7777';
 
-scheduleFrame();
+previousPixels=null;
 
 }
 
 }
 
-function scheduleFrame(){
+function startLoop(){
+
+if(rafId!==null){
+
+cancelAnimationFrame(rafId);
+
+}
+
+lastHeartbeat=performance.now();
+
+lastProcessed=0;
+lastVideoTime=-1;
+
+previousPixels=null;
+
+fpsTimes=[];
+
+rafId=requestAnimationFrame(processFrame);
+
+}
+
+// =================================
+// 解析停止監視
+// =================================
+
+function startWatchdog(){
+
+clearInterval(watchdog);
+
+watchdog=setInterval(()=>{
+
+if(!running||document.hidden)return;
+
+const now=performance.now();
+
+if(now-lastHeartbeat>1500){
+
+$('engineStatus').textContent=
+'画像解析を再起動中';
+
+if(state==='timing'){
+
+reset();
+
+$('status').textContent=
+'解析停止のため計測中止';
+
+}
+
+startLoop();
+
+return;
+
+}
+
+if(now-lastProcessed>2000){
+
+$('engineStatus').textContent=
+'映像停止：復帰を試行中';
+
+$('engineStatus').style.color=
+'#ff7777';
+
+$('fps').textContent=
+'解析速度：0.0 fps';
+
+if(state==='timing'){
+
+reset();
+
+$('status').textContent=
+'映像停止のため計測中止';
+
+}
+
+v.play().catch(()=>{
+
+$('engineStatus').textContent=
+'映像停止：ページを再読み込みしてください';
+
+});
+
+}
+
+},1000);
+
+}
+
+document.addEventListener(
+'visibilitychange',()=>{
 
 if(!running)return;
 
-if(v.requestVideoFrameCallback){
+if(document.hidden){
 
-v.requestVideoFrameCallback(
-processFrame
-);
+if(state==='timing'||
+state==='armed'||
+state==='countdown'){
+
+reset();
+
+$('status').textContent=
+'画面切替のため計測中止';
+
+}
 
 }else{
 
-requestAnimationFrame(
-processFrame
-);
+v.play().catch(()=>{});
+
+startLoop();
 
 }
 
-}
+});
 
-// ===================================
+
+// =================================
 // カメラ起動
-// ===================================
+// =================================
 
 $('camera').onclick=async()=>{
 
@@ -1675,6 +1889,9 @@ try{
 
 $('status').textContent=
 'カメラ準備中';
+
+v.muted=true;
+v.playsInline=true;
 
 v.srcObject=
 await navigator.mediaDevices.getUserMedia({
@@ -1697,13 +1914,27 @@ audio:false
 
 await v.play();
 
+// 映像サイズの確定を待つ
+const limit=performance.now()+5000;
+
+while(!v.videoWidth||!v.videoHeight){
+
+if(performance.now()>limit){
+
+throw new Error('映像取得時間超過');
+
+}
+
+await new Promise(
+resolve=>setTimeout(resolve,50)
+);
+
+}
+
 c.width=v.videoWidth;
 c.height=v.videoHeight;
 
 running=true;
-
-lastFrame=-1;
-fpsTimes=[];
 
 reset();
 
@@ -1711,16 +1942,32 @@ fitView();
 
 draw(null);
 
-scheduleFrame();
+$('engineStatus').textContent=
+'画像解析を開始します';
+
+startLoop();
+
+startWatchdog();
 
 }catch(e){
 
 running=false;
 
+if(rafId!==null){
+
+cancelAnimationFrame(rafId);
+
+}
+
+clearInterval(watchdog);
+
 $('status').textContent=
 'カメラ起動失敗：'+e.message;
 
 $('camera').disabled=false;
+
+$('engineStatus').textContent=
+'画像解析：停止中';
 
 v.srcObject?.getTracks().forEach(
 t=>t.stop()
@@ -1730,9 +1977,9 @@ t=>t.stop()
 
 };
 
-// ===================================
+// =================================
 // 写真確認・タイム補正
-// ===================================
+// =================================
 
 function nearest(event){
 
