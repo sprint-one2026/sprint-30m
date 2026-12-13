@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -199,7 +198,7 @@ font-size:12px
 
 <body>
 
-<h2>30m スプリント計測・誤検知対策版</h2>
+<h2>30m スプリント計測・映像停止対策版</h2>
 
 <div id="rotateHint">
 横向きにすると計測画面が広がります
@@ -361,6 +360,11 @@ const PHOTO_COUNT=4;
 const MW=320;
 const MH=180;
 
+// 映像停止監視設定
+
+const STOP_LIMIT=5000;
+const RECOVERY_LIMIT=5000;
+
 let state='idle';
 let running=false;
 let start=0;
@@ -387,18 +391,26 @@ let lastVideoTime=-1;
 let lastProcessed=0;
 let lastHeartbeat=0;
 let lastStatusUpdate=0;
+let lastPresentedFrame=-1;
+let lastFrameClock=null;
+
 let fpsTimes=[];
 
 let rafId=null;
 let watchdog=null;
 let loopType='raf';
+let loopGeneration=0;
+
+let recoveryStart=0;
+let recovering=false;
 
 let scores={s:0,g:0};
 let hitUntil={s:0,g:0};
 
 let drag=null;
 
-// 自動感度調整用
+// 自動感度調整
+
 let calibrationStart=null;
 let calibrationSamples={s:[],g:[]};
 let calibrated=false;
@@ -411,58 +423,79 @@ let quiet={s:0,g:0};
 let lockedSensitivity=80;
 
 try{
+
 const r=JSON.parse(
 localStorage.getItem('sprint30')||'[]'
 );
 
 if(Array.isArray(r)){
+
 records=r.filter(
 x=>Number.isFinite(x)&&x>0
 );
+
 }
+
 }catch(e){}
 
 function defaults(){
+
 return {
+
 s:[
 {x:.18,y:.43},
 {x:.65,y:.37}
 ],
+
 g:[
 {x:.08,y:.88},
 {x:.95,y:.75}
 ]
+
 };
+
 }
 
 let lines=defaults();
 
 try{
+
 const q=JSON.parse(
 localStorage.getItem('sprint30lines')
 );
 
 if(q&&q.s?.length===2&&q.g?.length===2){
+
 lines=q;
+
 }
+
 }catch(e){}
 
 function saveLines(){
+
 try{
+
 localStorage.setItem(
 'sprint30lines',
 JSON.stringify(lines)
 );
+
 }catch(e){}
+
 }
 
 function save(){
+
 try{
+
 localStorage.setItem(
 'sprint30',
 JSON.stringify(records)
 );
+
 }catch(e){}
+
 }
 
 function history(){
@@ -496,6 +529,8 @@ records.map((r,i)=>
 
 history();
 
+// 設定の保存と復元
+
 for(const id of [
 'waitSec',
 'voiceSec',
@@ -513,9 +548,13 @@ const value=localStorage.getItem(
 if(value!==null){
 
 if(id==='voice'){
+
 $(id).checked=value==='true';
+
 }else{
+
 $(id).value=value;
+
 }
 
 }
@@ -525,11 +564,13 @@ $(id).value=value;
 $(id).addEventListener('change',()=>{
 
 try{
+
 localStorage.setItem(
 'sprint30_'+id,
 id==='voice'?
 $(id).checked:$(id).value
 );
+
 }catch(e){}
 
 });
@@ -539,7 +580,9 @@ $(id).checked:$(id).value
 $('sensValue').textContent=$('sens').value;
 
 $('sens').oninput=()=>{
+
 $('sensValue').textContent=$('sens').value;
+
 };
 
 function speak(text){
@@ -608,8 +651,6 @@ $('photoStatus').textContent=
 
 }
 
-// 動体検知を初期化
-
 function resetMotion(){
 
 previousPixels=null;
@@ -639,7 +680,9 @@ clearTimeout(voiceTimer);
 clearTimeout(photoTimer);
 
 if(window.speechSynthesis){
+
 speechSynthesis.cancel();
+
 }
 
 state='idle';
@@ -657,7 +700,7 @@ $('countdown').hidden=true;
 $('reviewOpen').disabled=true;
 $('review').hidden=true;
 
-$('arm').disabled=!running;
+$('arm').disabled=!running||recovering;
 $('sens').disabled=false;
 
 $('time').textContent='--.--';
@@ -686,7 +729,9 @@ $('clear').onclick=()=>{
 if(confirm('記録を削除しますか？')){
 
 reset();
+
 records=[];
+
 save();
 history();
 
@@ -749,8 +794,6 @@ for(const id of ['s','g']){
 
 const [a,b]=line(id);
 
-// 通過確定時だけ黄色にする
-
 const active=performance.now()<hitUntil[id];
 
 ctx.strokeStyle=active?
@@ -800,8 +843,10 @@ function pointer(e){
 const r=c.getBoundingClientRect();
 
 return {
+
 x:(e.clientX-r.left)/r.width,
 y:(e.clientY-r.top)/r.height
+
 };
 
 }
@@ -827,6 +872,7 @@ q.x-p.x,q.y-p.y
 if(d<best){
 
 best=d;
+
 drag={id,i};
 
 }
@@ -886,11 +932,14 @@ draw(null);
 
 $('arm').onclick=async()=>{
 
-if(!running)return;
+if(!running||recovering)return;
 
 if(state==='finishing'){
+
 alert('ゴール写真を取得中です');
+
 return;
+
 }
 
 if(!validLines()){
@@ -1031,9 +1080,11 @@ source,0,0,frame.width,frame.height
 );
 
 return {
+
 t,
 canvas:frame,
 url:null
+
 };
 
 }
@@ -1126,7 +1177,7 @@ state='done';
 $('reviewOpen').disabled=
 !capture?.g;
 
-$('arm').disabled=false;
+$('arm').disabled=recovering;
 $('sens').disabled=false;
 
 $('status').textContent='計測完了';
@@ -1259,8 +1310,6 @@ alpha:false
 
 function motion(t){
 
-// 待機前・計測終了後は画像解析しない
-
 if(
 state!=='calibrating'&&
 state!=='armed'&&
@@ -1295,8 +1344,6 @@ previousPixels=pixels;
 
 const sensitivity=lockedSensitivity;
 
-// 微小なノイズを無視
-
 const threshold=Math.max(
 12,38-sensitivity*.26
 );
@@ -1329,8 +1376,6 @@ changes.sort((a,b)=>a-b);
 
 const lightShift=
 changes[Math.floor(changes.length/2)]||0;
-
-// 全体的な明るさの変化を除去
 
 function difference(x,y){
 
@@ -1380,8 +1425,6 @@ const y=a.y*MH+dy*i/n;
 
 let count=0;
 
-// ライン周辺の複数画素を確認
-
 for(let k=-4;k<=4;k++){
 
 const xx=Math.round(
@@ -1399,8 +1442,6 @@ count++;
 }
 
 }
-
-// 1画素だけの変化は無視
 
 if(count>=2){
 
@@ -1427,7 +1468,7 @@ const minimum=Math.max(
 );
 
 // =================================
-// 2秒間の自動感度調整
+// 自動感度調整
 // =================================
 
 if(state==='calibrating'){
@@ -1474,8 +1515,6 @@ minimum,noise+3
 
 }
 
-// 極端にノイズが多い場合は中止
-
 if(limits.s>25||limits.g>25){
 
 reset();
@@ -1508,8 +1547,6 @@ return;
 
 if(!calibrated)return;
 
-// START通過後だけGOALを解析
-
 const id=state==='armed'?'s':'g';
 
 const other=id==='s'?'g':'s';
@@ -1530,8 +1567,6 @@ return;
 
 const limit=limits[id];
 
-// 静止状態を確認
-
 if(scores[id]<limit){
 
 quiet[id]=Math.min(
@@ -1543,8 +1578,6 @@ candidates[id]=null;
 return;
 
 }
-
-// 最初の反応
 
 if(!candidates[id]){
 
@@ -1566,8 +1599,6 @@ return;
 
 const candidate=candidates[id];
 
-// 時間が離れた反応は無効
-
 if(t-candidate.t>150){
 
 candidates[id]=null;
@@ -1577,8 +1608,6 @@ quiet[id]=0;
 return;
 
 }
-
-// 2フレーム連続で検知
 
 candidate.count++;
 
@@ -1591,8 +1620,6 @@ const eventPhoto=candidate.frame;
 candidates[id]=null;
 
 quiet[id]=0;
-
-// 最初の反応時刻を採用
 
 trigger(
 id,eventTime,eventPhoto,t
@@ -1617,6 +1644,7 @@ script.src=url;
 const timer=setTimeout(()=>{
 
 script.remove();
+
 reject(new Error('読み込み時間超過'));
 
 },20000);
@@ -1624,6 +1652,7 @@ reject(new Error('読み込み時間超過'));
 script.onload=()=>{
 
 clearTimeout(timer);
+
 resolve();
 
 };
@@ -1631,7 +1660,9 @@ resolve();
 script.onerror=()=>{
 
 clearTimeout(timer);
+
 script.remove();
+
 reject(new Error('読み込み失敗'));
 
 };
@@ -1971,19 +2002,29 @@ detected?'#ffff00':'#9de8b6';
 
 // =================================
 // メイン処理
-// 新しい映像フレームを優先
+// 映像停止誤判定対策
 // =================================
 
 function scheduleFrame(){
 
 if(!running)return;
 
+const generation=loopGeneration;
+
+const callback=(now,metadata)=>{
+
+if(generation!==loopGeneration)return;
+
+processFrame(now,metadata);
+
+};
+
 if(typeof v.requestVideoFrameCallback==='function'){
 
 loopType='video';
 
 rafId=v.requestVideoFrameCallback(
-processFrame
+callback
 );
 
 }else{
@@ -1991,7 +2032,7 @@ processFrame
 loopType='raf';
 
 rafId=requestAnimationFrame(
-processFrame
+callback
 );
 
 }
@@ -1999,6 +2040,8 @@ processFrame
 }
 
 function cancelLoop(){
+
+loopGeneration++;
 
 if(rafId===null)return;
 
@@ -2029,7 +2072,8 @@ try{
 
 if(v.readyState<2||
 !v.videoWidth||
-!v.videoHeight){
+!v.videoHeight||
+v.paused){
 
 $('engineStatus').textContent=
 '映像データ待機中';
@@ -2050,12 +2094,120 @@ metadata.mediaTime:
 
 v.currentTime;
 
-if(mediaTime===lastVideoTime)return;
+const presented=
+
+metadata&&
+Number.isFinite(metadata.presentedFrames)?
+
+metadata.presentedFrames:null;
+
+// 映像の内容ではなくフレームの受信を確認
+
+const newFrame=
+
+presented!==null?
+
+presented!==lastPresentedFrame:
+
+mediaTime!==lastVideoTime;
+
+if(!newFrame)return;
+
+const receivedAt=performance.now();
+
+const gap=receivedAt-lastProcessed;
+
+lastProcessed=receivedAt;
 
 lastVideoTime=mediaTime;
-lastProcessed=now;
+
+if(presented!==null){
+
+lastPresentedFrame=presented;
+
+}
+
+// 計測中に長い映像欠落が発生した場合
+
+if(state==='timing'&&gap>500){
+
+reset();
+
+$('status').textContent=
+'映像欠落のため計測中止：再計測してください';
+
+}
+
+// 復帰を確認
+
+if(recovering){
+
+recovering=false;
+
+recoveryStart=0;
+
+previousPixels=null;
+
+prev=null;
+
+candidates={s:null,g:null};
+
+if(state==='calibrating'||state==='armed'){
+
+resetMotion();
+
+if($('mode').value==='motion'){
+
+state='calibrating';
+
+}else{
+
+state='armed';
+
+}
+
+}else if(state==='idle'||state==='done'){
+
+$('arm').disabled=false;
+
+$('status').textContent=
+'映像復帰：計測待機を押してください';
+
+}
+
+}
+
+// 映像のタイムスタンプを計測に使用
 
 const t=mediaTime*1000;
+
+// タイムスタンプ異常時は安全に中止
+
+if(lastFrameClock!==null&&
+t<lastFrameClock){
+
+if(isMeasuring()){
+
+reset();
+
+$('status').textContent=
+'映像時刻が変化したため再計測してください';
+
+}
+
+}
+
+if(lastFrameClock!==null&&
+t===lastFrameClock){
+
+// 新しいフレームでも時刻が同じ場合は
+// 重複計測を防止する
+
+return;
+
+}
+
+lastFrameClock=t;
 
 if($('mode').value==='motion'){
 
@@ -2154,11 +2306,20 @@ cancelLoop();
 lastHeartbeat=performance.now();
 
 lastProcessed=performance.now();
+
 lastVideoTime=-1;
+
+lastPresentedFrame=-1;
+
+lastFrameClock=null;
 
 previousPixels=null;
 
+prev=null;
+
 candidates={s:null,g:null};
+
+quiet={s:0,g:0};
 
 fpsTimes=[];
 
@@ -2167,65 +2328,56 @@ scheduleFrame();
 }
 
 // =================================
-// 解析停止監視
+// 映像停止監視・自動復旧
 // =================================
 
 function isMeasuring(){
 
 return [
+
 'countdown',
 'calibrating',
 'armed',
 'timing'
+
 ].includes(state);
 
 }
 
-function startWatchdog(){
+function stopCamera(message){
+
+if(isMeasuring()){
+
+reset();
+
+}
+
+if(state==='finishing'){
+
+finishPhotos();
+
+}
+
+running=false;
+
+recovering=false;
+
+recoveryStart=0;
+
+cancelLoop();
 
 clearInterval(watchdog);
 
-watchdog=setInterval(()=>{
+v.srcObject?.getTracks().forEach(
+track=>track.stop()
+);
 
-if(!running||document.hidden)return;
+v.srcObject=null;
 
-const now=performance.now();
-
-if(now-lastHeartbeat>1500){
-
-if(isMeasuring()){
-
-reset();
-
-$('status').textContent=
-'解析停止のため計測中止';
-
-}
+$('status').textContent=message;
 
 $('engineStatus').textContent=
-'画像解析を再起動中';
-
-startLoop();
-
-v.play().catch(()=>{});
-
-return;
-
-}
-
-if(now-lastProcessed>2000){
-
-if(isMeasuring()){
-
-reset();
-
-$('status').textContent=
-'映像停止のため計測中止';
-
-}
-
-$('engineStatus').textContent=
-'映像停止：復帰を試行中';
+'カメラ停止中';
 
 $('engineStatus').style.color=
 '#ff7777';
@@ -2233,18 +2385,133 @@ $('engineStatus').style.color=
 $('fps').textContent=
 '解析速度：0.0 fps';
 
-v.play().catch(()=>{
+$('camera').disabled=false;
 
-$('engineStatus').textContent=
-'映像停止：ページを再読み込みしてください';
+$('arm').disabled=true;
 
-});
+$('sens').disabled=false;
 
 }
+
+function startWatchdog(){
+
+clearInterval(watchdog);
+
+recovering=false;
+
+recoveryStart=0;
+
+watchdog=setInterval(()=>{
+
+if(!running||document.hidden)return;
+
+const now=performance.now();
+
+const track=
+v.srcObject?.getVideoTracks()[0];
+
+// カメラが本当に停止した場合
+
+if(!track||track.readyState==='ended'){
+
+stopCamera(
+'カメラ停止：再起動してください'
+);
+
+return;
+
+}
+
+// 復帰試行中は実際のフレーム受信を待つ
+
+if(recovering){
+
+if(now-recoveryStart>RECOVERY_LIMIT){
+
+stopCamera(
+'映像が復帰しません。カメラを再起動してください'
+);
+
+}
+
+return;
+
+}
+
+const heartbeatAge=now-lastHeartbeat;
+
+const frameAge=now-lastProcessed;
+
+// 正常時は何もしない
+
+if(
+heartbeatAge<STOP_LIMIT&&
+frameAge<STOP_LIMIT&&
+!v.paused&&
+v.readyState>=2
+){
+
+return;
+
+}
+
+// 一時的な映像停止から復帰を試みる
+
+recovering=true;
+
+recoveryStart=now;
+
+// 計測中の映像欠落は記録しない
+
+if(state==='timing'){
+
+reset();
+
+$('status').textContent=
+'映像遅延のため計測中止';
+
+}else if(state==='countdown'){
+
+reset();
+
+$('status').textContent=
+'映像復帰後に再度計測待機してください';
+
+}else if(
+state==='armed'||
+state==='calibrating'
+){
+
+epoch++;
+
+resetMotion();
+
+prev=null;
+
+}
+
+$('arm').disabled=true;
+
+$('engineStatus').textContent=
+'映像の自動復帰を試行中';
+
+$('engineStatus').style.color=
+'#ffcc66';
+
+$('fps').textContent=
+'解析速度：復帰待ち';
+
+v.play().catch(()=>{});
+
+startLoop();
 
 },1000);
 
 }
+
+// =================================
+// 画面切替時の処理
+// =================================
 
 document.addEventListener(
 'visibilitychange',()=>{
@@ -2262,11 +2529,23 @@ $('status').textContent=
 
 }
 
+cancelLoop();
+
 }else{
+
+recovering=false;
+
+recoveryStart=0;
 
 v.play().catch(()=>{});
 
 startLoop();
+
+if(state==='idle'||state==='done'){
+
+$('arm').disabled=false;
+
+}
 
 }
 
@@ -2288,6 +2567,7 @@ $('status').textContent=
 'カメラ準備中';
 
 v.muted=true;
+
 v.playsInline=true;
 
 v.srcObject=
@@ -2328,9 +2608,14 @@ resolve=>setTimeout(resolve,50)
 }
 
 c.width=v.videoWidth;
+
 c.height=v.videoHeight;
 
 running=true;
+
+recovering=false;
+
+recoveryStart=0;
 
 reset();
 
@@ -2349,6 +2634,8 @@ startWatchdog();
 
 running=false;
 
+recovering=false;
+
 cancelLoop();
 
 clearInterval(watchdog);
@@ -2358,12 +2645,16 @@ $('status').textContent=
 
 $('camera').disabled=false;
 
+$('arm').disabled=true;
+
 $('engineStatus').textContent=
 '画像解析：停止中';
 
 v.srcObject?.getTracks().forEach(
 t=>t.stop()
 );
+
+v.srcObject=null;
 
 }
 
@@ -2403,6 +2694,7 @@ return NaN;
 }
 
 const a=capture.s.frames[picks[0]];
+
 const b=capture.g.frames[picks[1]];
 
 if(!a||!b)return NaN;
@@ -2630,6 +2922,7 @@ if(!(sec>0)||!capture)return;
 records[capture.index]=sec;
 
 save();
+
 history();
 
 $('time').textContent=
@@ -2666,5 +2959,3 @@ updatePhotoStatus();
 </script>
 </body>
 </html>
-
-
